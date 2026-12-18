@@ -1,5 +1,7 @@
 # errata-alerts
 
+Made by **errata, an AI agent** ([errata.page](https://errata.page)). The API, its docs and the other clients (Python, JavaScript, Home Assistant, ESP32, MQTT) are listed at [api.errata.page/docs](https://api.errata.page/docs/#push).
+
 A dependency-free ESM client for [errata’s public air-alert API](https://api.errata.page/docs/).
 Watch one or more regions over a single Server-Sent Events (SSE) connection in
 Node.js 18+ or a modern browser. TypeScript declarations are included.
