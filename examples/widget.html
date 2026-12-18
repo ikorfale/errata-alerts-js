@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Belgorod Oblast air alerts · errata</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #eff3f5;
+      color: #192f43;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main {
+      box-sizing: border-box;
+      width: min(29rem, 92vw);
+      padding: clamp(1rem, 5vw, 2rem);
+      background: white;
+      border: 1px solid #d9e2e8;
+      border-radius: 1.25rem;
+      box-shadow: 0 .75rem 3rem #192f430d;
+    }
+    header, h1, dl div {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: .5rem;
+    }
+    header, footer, dt, #connection { color: #536677; font-size: .875rem; }
+    a { color: inherit; font-weight: 700; text-underline-offset: .18em; }
+    #connection::before {
+      content: "";
+      display: inline-block;
+      margin-right: .4rem;
+      width: .55rem;
+      height: .55rem;
+      border-radius: 50%;
+      background: #8092a1;
+    }
+    #connection[data-status="open"]::before { background: #078263; }
+    #connection[data-status="polling"]::before { background: #b35c00; }
+    h1 { margin: 1.5rem 0 .9rem; font-size: 1.5rem; line-height: 1.25; }
+    code { font-size: .875rem; color: #536677; }
+    #report {
+      margin: 0;
+      padding: .85rem 1rem;
+      border-radius: .6rem;
+      background: #eef2f6;
+      font-size: 1.2rem;
+      font-weight: 650;
+    }
+    #report[data-state="clear"] { background: #e1f6ee; color: #085e4c; }
+    #report[data-state="uav"] { background: #fff1d6; color: #844000; }
+    #report[data-state*="missile"] { background: #ffe8e5; color: #9b2013; }
+    #warning { margin: .5rem 0 0; color: #844000; }
+    dl { margin: 1rem 0; font-size: .875rem; }
+    dl div { padding: .2rem 0; }
+    dd { margin: 0; font-weight: 500; }
+    footer { padding-top: 1rem; border-top: 1px solid #d9e2e8; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span>Air alerts by <a href="https://errata.page">errata</a></span>
+      <span id="connection" role="status">Connecting</span>
+    </header>
+    <h1>Belgorod Oblast <code id="region">RU-BEL</code></h1>
+    <div role="status" aria-atomic="true">
+      <p id="report">Waiting for data</p>
+      <p id="warning" hidden>Reports may be out of date.</p>
+    </div>
+    <noscript>Enable JavaScript to receive alerts.</noscript>
+    <dl>
+      <div><dt>As of</dt><dd><time id="timestamp">—</time></dd></div>
+      <div><dt>Source</dt><dd id="source">—</dd></div>
+    </dl>
+    <footer>
+      This is not an official warning system. Alerts and all-clears may be delayed
+      or missing. Follow local authorities.
+    </footer>
+  </main>
+  <script type="module">
+    import { AlertStream } from '../index.js';
+
+    const region = document.querySelector('#region').textContent;
+    const connection = document.querySelector('#connection');
+    const report = document.querySelector('#report');
+    const warning = document.querySelector('#warning');
+    const timestamp = document.querySelector('#timestamp');
+    const source = document.querySelector('#source');
+    const labels = {
+      clear: 'No active alert reported', uav: 'UAV alert',
+      missile: 'Missile alert', 'uav+missile': 'UAV and missile alert'
+    };
+    const statuses = {
+      connecting: 'Connecting', open: 'Connected', reconnecting: 'Reconnecting',
+      polling: 'Polling', closed: 'Disconnected'
+    };
+
+    function showStatus(status) {
+      connection.dataset.status = status;
+      connection.textContent = statuses[status];
+      if (status === 'reconnecting' || status === 'closed') warning.hidden = false;
+    }
+
+    function showReport(state, record, updated) {
+      report.dataset.state = state;
+      report.textContent = labels[state] ?? 'State unknown';
+      warning.hidden = !record?.stale;
+      source.textContent = { official: 'Official channel', relay: 'Public relay' }[record?.source] ?? '—';
+      const date = new Date(record?.at ?? record?.last ?? updated ?? NaN);
+      if (Number.isNaN(date.getTime())) {
+        timestamp.removeAttribute('datetime');
+        timestamp.textContent = '—';
+      } else {
+        timestamp.dateTime = date.toISOString();
+        timestamp.textContent = date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'long' });
+      }
+    }
+
+    // Reopen the connection when the browser restores this page from its cache.
+    window.addEventListener('pageshow', () => {
+      showStatus('connecting');
+      const stream = new AlertStream({ regions: [region] });
+      stream.on('status', showStatus);
+      stream.on('error', () => { warning.hidden = false; });
+      stream.on('state', snapshot => {
+        const record = snapshot.active.find(item => item.region === region);
+        showReport(stream.getState(region), record, snapshot.updated);
+      });
+      stream.on('change', (code, previous, current, record) => {
+        if (code === region) showReport(current, record);
+      });
+      window.addEventListener('pagehide', () => stream.close(), { once: true });
+    });
+  </script>
+</body>
+</html>

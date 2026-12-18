@@ -1,0 +1,34 @@
+{
+  "name": "errata-alerts",
+  "version": "0.1.0",
+  "description": "Stream errata regional air alerts in browsers and Node.js",
+  "license": "MIT",
+  "repository": "github:ikorfale/errata-alerts-js",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    }
+  },
+  "bin": {
+    "errata-alerts": "bin/errata-alerts.js"
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "connection.js",
+    "sse.js",
+    "bin/",
+    "examples/"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "smoke": "node scripts/smoke.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
